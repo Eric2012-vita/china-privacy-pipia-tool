@@ -597,8 +597,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
         <div class="card-title-cn">Data creation, ingestion, or capture / 数据创造、吸收、获取</div>
 
         <div class="alert alert-info">
-          ℹ️ Select all data fields and processing purposes below. Fields are <strong>auto-classified</strong> as <strong>Personal Information 一般个人信息</strong> or <strong>Sensitive Personal Information 敏感个人信息</strong> per GB/T 35273.<br>
-          <span style="font-size:12px; color:var(--text-muted);">从下方选择所有数据字段和处理目的。字段将根据GB/T 35273自动分类为一般个人信息或敏感个人信息。</span>
+          ℹ️ Select all applicable data fields and purposes. Classification is indicative; assess identifiability and sensitivity in context. Under PIPL Arts. 4 and 73, only data that cannot identify a person and cannot be restored is anonymous. Aggregation alone is insufficient. Assess any identifiable source data and the anonymization process separately.<br>
+          <span style="font-size:12px; color:var(--text-muted);">根据《个人信息保护法》第4、73条，只有无法识别个人且不能复原的信息才属于匿名化信息。聚合或去标识化本身不等于匿名化；原始个人信息及匿名化处理过程应另行评估。仍可关联个人的应按个人信息评估，并核实敏感性；不确定的选待核实。</span>
         </div>
 
         <!-- Data Fields Multi-Select -->
@@ -639,7 +639,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
               <label class="ms-option"><input type="checkbox" value="Preferences 偏好" data-type="personal" onchange="onFieldCheckChange()"> Preferences 偏好</label>
               <label class="ms-option"><input type="checkbox" value="Vehicle Info 车辆信息" data-type="personal" onchange="onFieldCheckChange()"> Vehicle Info 车辆信息</label>
               <label class="ms-option"><input type="checkbox" value="Property Info 财产信息" data-type="personal" onchange="onFieldCheckChange()"> Property Info 财产信息</label>
-              <label class="ms-option"><input type="checkbox" value="Aggregated/Anonymized Data 聚合匿名数据" data-type="personal" onchange="onFieldCheckChange()"> Aggregated/Anonymized Data 聚合匿名数据</label>
+              <label class="ms-option"><input type="checkbox" value="Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据" data-type="personal" onchange="onFieldCheckChange()"> Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据 (check sensitivity 核实敏感性)</label>
+              <div class="ms-group-label">⚪ Confirmed Anonymous / Review 已确认匿名化 / 待核实</div>
+              <label class="ms-option"><input type="checkbox" value="Confirmed Anonymous Data 已确认匿名化数据" data-type="nonpersonal" onchange="onFieldCheckChange()"> Confirmed Anonymous Data 已确认匿名化数据 (not identifiable or reversible 无法识别且不能复原)</label>
+              <label class="ms-option"><input type="checkbox" value="Aggregated/Anonymized Data 聚合匿名数据" data-type="review" onchange="onFieldCheckChange()"> Identifiability not confirmed / legacy aggregate data 可识别性待核实 / 旧聚合匿名数据</label>
               <label class="ms-option"><input type="checkbox" value="Business Data 业务数据" data-type="personal" onchange="onFieldCheckChange()"> Business Data 业务数据</label>
               <label class="ms-option"><input type="checkbox" value="Public Data 公开数据" data-type="personal" onchange="onFieldCheckChange()"> Public Data 公开数据</label>
             </div>
@@ -682,6 +685,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
             <div class="cls-result-box cls-personal">
               <div class="cls-box-title">🔵 Personal Information<br><span>一般个人信息</span></div>
               <div id="personalFieldsList" class="cls-fields-list"></div>
+            </div>
+            <div class="cls-result-box" style="border:1px solid var(--border);">
+              <div class="cls-box-title">Confirmed Anonymous Data / Non-PI<br><span>已确认匿名化数据 / 非个人信息</span></div>
+              <div id="anonymousFieldsList" class="cls-fields-list"></div>
+            </div>
+            <div class="cls-result-box" style="border:1px solid var(--border);">
+              <div class="cls-box-title">Other data / Needs Review<br><span>其他数据 / 待核实</span></div>
+              <div id="reviewFieldsList" class="cls-fields-list"></div>
             </div>
           </div>
         </div>
@@ -1087,7 +1098,7 @@ const DATA_CLASSIFICATION = {
   // Non-personal / Important Data
   nonPersonal: {
     fields: [
-      { keywords: ['aggregate','聚合','statistical','统计','anonymized','匿名','de-identified','去标识'], category: 'Aggregated/Anonymized Data 聚合匿名数据', level: 'Non-public 非公开' },
+      // Do not infer anonymity from free-text keywords. Only an explicit confirmation is Non-PI.
       { keywords: ['business data','业务数据','sales data','销售数据','marketing data','营销数据','operational','运营'], category: 'Business Data 业务数据', level: 'Non-public 非公开' },
       { keywords: ['public','公开','published','已发布','open','开放'], category: 'Public Data 公开数据', level: 'Public 公开' },
     ]
@@ -1133,7 +1144,19 @@ const SECURITY_MEASURES = {
   }
 };
 
+// PIPL Arts. 4, 28 and 73; TC260-PG-202616A (2026-12-11 guidance).
+const ANONYMOUS_FIELD = 'Confirmed Anonymous Data 已确认匿名化数据';
+const LINKABLE_FIELD = 'Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据';
+const LEGACY_AGGREGATE_FIELD = 'Aggregated/Anonymized Data 聚合匿名数据';
+function aggregateClassification(name) {
+  if (name === ANONYMOUS_FIELD) return { type: 'Non-PI 非个人信息', category: name, level: 'Non-public 非公开', isSensitive: false };
+  if (name === LINKABLE_FIELD) return { type: 'Personal Info 个人信息', category: name + ' — sensitivity review 核实敏感性', level: 'Confidential 保密', isSensitive: false, needsSensitivityReview: true };
+  if (name === LEGACY_AGGREGATE_FIELD) return { type: 'Review Required 待核实', category: 'Identifiability not confirmed 可识别性待核实', level: 'Confidential 保密', isSensitive: false, needsReview: true };
+  return null;
+}
 function classifyDataField(fieldName) {
+  const exact = aggregateClassification(fieldName);
+  if (exact) return exact;
   const lower = fieldName.toLowerCase();
   // Check sensitive first
   for (const field of DATA_CLASSIFICATION.sensitive.fields) {
@@ -1151,6 +1174,8 @@ function classifyDataField(fieldName) {
       }
     }
   }
+  // Statistical, aggregation, or de-identification terms alone do not establish anonymity.
+  if (/aggregate|聚合|statistical|统计|anonymiz|匿名|de-identif|去标识/i.test(fieldName)) return aggregateClassification(LEGACY_AGGREGATE_FIELD);
   // Check non-personal
   for (const field of DATA_CLASSIFICATION.nonPersonal.fields) {
     for (const kw of field.keywords) {
@@ -1194,6 +1219,11 @@ function buildFieldOptions() {
   // Personal fields
   DATA_CLASSIFICATION.personal.fields.forEach(f => {
     options.push({ label: f.category, type: 'Personal Info 个人信息', level: f.level, group: 'General Personal Information 一般个人信息' });
+  });
+  // Aggregation/identifiability must be confirmed explicitly, never inferred from a keyword.
+  [LINKABLE_FIELD, ANONYMOUS_FIELD, LEGACY_AGGREGATE_FIELD].forEach(label => {
+    const c = aggregateClassification(label);
+    options.push({ label, type: c.type, level: c.level, group: 'Anonymity and identifiability 匿名化与可识别性' });
   });
   // Non-personal fields
   DATA_CLASSIFICATION.nonPersonal.fields.forEach(f => {
@@ -1277,14 +1307,8 @@ function onFieldCheckChange() {
     const type = cb.dataset.type;
     const label = cb.value;
     const purposes = Array.from(document.querySelectorAll('#purposePanel input[type=checkbox]:checked')).map(p => p.value).join('; ');
-    let cls = null;
-    if (type === 'sensitive') {
-      const fo = FIELD_OPTIONS.find(o => o.label === label);
-      cls = fo ? { type: fo.type, category: fo.label, level: fo.level } : { type: 'Sensitive PI 敏感个人信息', category: label, level: 'Confidential 保密' };
-    } else {
-      const fo = FIELD_OPTIONS.find(o => o.label === label);
-      cls = fo ? { type: fo.type, category: fo.label, level: fo.level } : { type: 'Personal Info 个人信息', category: label, level: 'Internal 内部' };
-    }
+    const fo = FIELD_OPTIONS.find(o => o.label === label);
+    const cls = aggregateClassification(label) || (fo ? { type: fo.type, category: fo.label, level: fo.level, isSensitive: type === 'sensitive' } : { type: 'Review Required 待核实', category: label, level: 'Confidential 保密', needsReview: true });
     dataFields.push({ id: 'field_' + (++counter), name: label, classification: cls, purpose: purposes });
   });
 
@@ -1315,16 +1339,18 @@ function renderClassificationSummary() {
     return;
   }
 
-  const sensitiveFields = dataFields.filter(f => f.classification && f.classification.type && f.classification.type.toLowerCase().includes('sensitive'));
-  const personalFields = dataFields.filter(f => f.classification && (!f.classification.type || !f.classification.type.toLowerCase().includes('sensitive')));
-
-  sensitiveList.innerHTML = sensitiveFields.length > 0
-    ? sensitiveFields.map(f => `<div class="cls-field-tag cls-tag-sensitive">${f.name}</div>`).join('')
-    : '<span style="color:var(--text-muted); font-size:13px;">None 无</span>';
-
-  personalList.innerHTML = personalFields.length > 0
-    ? personalFields.map(f => `<div class="cls-field-tag cls-tag-personal">${f.name}</div>`).join('')
-    : '<span style="color:var(--text-muted); font-size:13px;">None 无</span>';
+  const classify = f => aggregateClassification(f.name) || f.classification || {};
+  const sensitiveFields = dataFields.filter(f => /^Sensitive/.test(classify(f).type || ''));
+  const personalFields = dataFields.filter(f => /^Personal Info/.test(classify(f).type || ''));
+  const anonymousFields = dataFields.filter(f => f.name === ANONYMOUS_FIELD);
+  const reviewFields = dataFields.filter(f => !sensitiveFields.includes(f) && !personalFields.includes(f) && !anonymousFields.includes(f));
+  const render = (node, fields, style) => {
+    node.innerHTML = fields.length ? fields.map(f => `<div class="cls-field-tag ${style}">${escHTML(aggregateClassification(f.name)?.category || f.name)}</div>`).join('') : '<span style="color:var(--text-muted); font-size:13px;">None 无</span>';
+  };
+  render(sensitiveList, sensitiveFields, 'cls-tag-sensitive');
+  render(personalList, personalFields, 'cls-tag-personal');
+  render(document.getElementById('anonymousFieldsList'), anonymousFields, '');
+  render(document.getElementById('reviewFieldsList'), reviewFields, '');
 
   results.style.display = 'block';
 }
@@ -1620,7 +1646,8 @@ function moduleWrap(num, content) {
 // MODULE 1: Minimization and Necessity Test
 // ==========================================
 function buildModule1() {
-  const namedFields = dataFields.filter(f => f.name);
+  // Preserve anonymous output in the assessment/export; do not require PI legal basis for that output.
+  const namedFields = dataFields.filter(f => f.name && f.name !== ANONYMOUS_FIELD);
 
   let rows = '';
   namedFields.forEach(f => {
@@ -2357,7 +2384,7 @@ const PIPIA_TO_POLICY_BUCKETS = {
   'Minor (Under 14) 未成年人(14岁以下)': '身份与联系信息',
   'Criminal Record 犯罪记录':  '身份与联系信息',
   'Business Data 业务数据':    '交易与商业信息',
-  'Aggregated/Anonymized Data 聚合匿名数据': '资料与偏好信息',
+  'Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据': '资料与偏好信息',
   'Public Data 公开数据':      '资料与偏好信息'
 };
 
@@ -2389,12 +2416,14 @@ function buildPolicyHandoff() {
   const rawFields = [];
   fields.forEach(f => {
     if (!f || !f.name) return;
-    rawFields.push({ name: f.name, classification: f.classification, purpose: f.purpose || '' });
+    const classification = aggregateClassification(f.name) || f.classification;
+    rawFields.push({ name: f.name, classification, purpose: f.purpose || '' });
+    // Retain a trace in rawDataFields without claiming PI categories for anonymous or unresolved outputs.
     const bucket = PIPIA_TO_POLICY_BUCKETS[f.name];
     if (bucket && !seen.has(bucket)) { seen.add(bucket); buckets.push(bucket); }
     const sens = PIPIA_TO_POLICY_SENSITIVE[f.name];
     if (sens) sensitiveTriggers.add(sens);
-    if (f.classification === 'Sensitive Personal Information' || f.classification === '敏感个人信息') {
+    if (classification === 'Sensitive Personal Information' || classification === '敏感个人信息' || classification?.isSensitive || /^Sensitive/.test(classification?.type || '')) {
       // ensure piplSensitive flag will be set
       sensitiveTriggers.add('__piplSensitive__');
     }
