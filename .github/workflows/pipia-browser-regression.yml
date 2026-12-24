@@ -1,0 +1,28 @@
+name: pipia-browser-regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'pipia.html'
+      - 'privacy-policy-generator.html'
+      - 'tests/pipia-*.test.cjs'
+      - '.github/workflows/pipia-browser-regression.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test classifications and policy output
+        run: node tests/pipia-anonymity.test.cjs
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Smoke test in mobile Chromium
+        run: node tests/pipia-browser.test.cjs
