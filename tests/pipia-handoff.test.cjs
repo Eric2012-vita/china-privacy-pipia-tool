@@ -55,6 +55,7 @@ const path=require('node:path');
  assert.equal(await b.locator('#projectName').isDisabled(),true);
  const reviewer=await pageFor();await load(reviewer,submitted,'Submitted fields are read-only');
  assert.equal(await reviewer.locator('#projectName').isDisabled(),true);
+ assert.equal(await reviewer.locator('#dataQuantity').isDisabled(),true);
  assert.equal(await reviewer.locator('#dpoName').isDisabled(),false);
  assert.equal(await reviewer.locator('#mb_m1 input[placeholder="Remarks 备注"]').first().isDisabled(),true);
  assert.equal(await reviewer.locator('#dpo_m1_riskcomment').isDisabled(),false);
