@@ -121,7 +121,8 @@
   function buildFresh(keep=true){
     if(rebuilding)return;
     const key=moduleKey();if(previousModuleKey===key&&$('moduleFormsContainer').querySelector('.module-header'))return;
-    const b=keep?readControls('module'):[],r=keep?readControls('review').filter(x=>x.key.includes('dpo_m')||x.key.includes('mb_m')):[],pills=keep?readPills(false):[];
+    const sameFields=previousModuleKey.split('|').slice(1).join('|')===key.split('|').slice(1).join('|');
+    const b=keep?readControls('module').filter(x=>sameFields||!x.key.startsWith('mb_m1|')):[],r=keep?readControls('review').filter(x=>x.key.includes('dpo_m')||x.key.includes('mb_m')):[],pills=keep?readPills(false):[];
     rebuilding=true;try{nativeBuild();previousModuleKey=key;if(keep){applyControls(b,'module',false);applyControls(r,'review',false);applyPills(pills,false,false);}renderTaskTracker();}finally{rebuilding=false;}applyLocks();
   }
   function prepare(){
