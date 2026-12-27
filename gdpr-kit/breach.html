@@ -710,9 +710,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
     </select>
   </div>
   <div>
-    <label>Ease of Identification (EI)</label>
+    <label>Ease of Identification (EI)</label><p class="small">GDPR Art. 4 and Recital 26; CJEU C-413/23 P (4 Sep 2025), §§75–87 and 100–112: assess reasonable identification means by relevant actors and realistically likely downstream recipients. Pseudonymisation alone is not anonymity. Original or mixed identifiable processing and collection-time transparency duties require separate assessment. Digital Omnibus is a proposal, not current law; EDPB Guidelines 02/2026 v1 is consultation guidance. Low re-identification likelihood is a severity input, not automatic proof the incident falls outside GDPR. Record facts before deciding.</p>
     <select id="eEI">
-      <option value="0.25">0.25 · Negligible (pseudonymised)</option>
+      <option value="0.25">0.25 · Negligible after documented identifiability assessment</option>
       <option value="0.5">0.5 · Limited (requires effort)</option>
       <option value="0.75">0.75 · Significant (some identifiers)</option>
       <option value="1">1 · Maximum (direct identifiers in clear)</option>
@@ -1517,7 +1517,7 @@ function exportHTML(){
   const verdict=document.getElementById('verdictBox').innerHTML;
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Breach Report — ${v('internalRef')||'Export'}</title>
 <style>body{font:14px/1.7 -apple-system,sans-serif;max-width:800px;margin:40px auto;padding:0 20px}pre{white-space:pre-wrap;background:#f5f5f5;padding:16px;border-radius:6px;font-size:13px}h2{border-bottom:2px solid #2563eb;padding-bottom:4px;margin-top:32px}.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:12px}.critical{background:#fee2e2;color:#991b1b}.high{background:#fecaca;color:#dc2626}.medium{background:#fef3c7;color:#92400e}.low{background:#dcfce7;color:#166534}</style></head>
-<body><h1>Breach Notification Report</h1><p>Generated: ${new Date().toLocaleString()}</p><p>Reference: ${v('internalRef')||'—'}</p>
+<body><h1>Breach Notification Report</h1><p><small>GDPR Art. 4 and Recital 26; CJEU C-413/23 P (4 Sep 2025), §§75–87 and 100–112: assess reasonable identification means by relevant actors and realistically likely downstream recipients. Pseudonymisation alone is not anonymity. Original or mixed identifiable processing and collection-time transparency duties require separate assessment. Digital Omnibus is a proposal, not current law; EDPB Guidelines 02/2026 v1 is consultation guidance. EI score does not itself establish an exemption from Art. 33/34.</small></p><p>Generated: ${new Date().toLocaleString()}</p><p>Reference: ${v('internalRef')||'—'}</p>
 <h2>Severity &amp; Obligations</h2>${verdict}
 <h2>Art. 33 — SA Notification</h2><pre>${escHTML(art33)}</pre>
 <h2>Art. 34 — Data Subject Communication</h2><pre>${escHTML(art34)}</pre>
