@@ -1,0 +1,31 @@
+name: payment-readiness-browser
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'pricing.html'
+      - 'checkout.html'
+      - 'thank-you.html'
+      - 'la-paywall.js'
+      - 'pipia.html'
+      - 'compliance-file.html'
+      - 'tests/payment-readiness.test.cjs'
+      - '.github/workflows/payment-readiness-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Validate payment and beta routes in a fixture (no real charges)
+        run: node tests/payment-readiness.test.cjs
