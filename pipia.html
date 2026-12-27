@@ -339,6 +339,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 <div id="simpleMode" style="display:none;">
   <button type="button" class="simple-back" onclick="backToChooser()">← Back to mode choice 返回</button>
   <div class="simple-card">
+    <div class="simple-q" data-q="scope">
+      <label class="q">0. Can a natural person be identified in the actual context? 具体情境下能否识别自然人？</label><p>Consider linkage by your organisation or others reasonably likely to obtain the data; e.g. unlinked stock VIN vs VIN linked to sale/repair records. Purely theoretical or negligible identification is not sufficient. Anonymised source personal information must still satisfy PIPL Art.73 and be assessed separately. / 考虑本方及合理可能获得数据者的关联能力；如仅库存VIN与已关联销售或维修记录的VIN不同。仅理论上或可忽略的识别可能性不足以构成可识别。匿名化仍须符合个保法第73条，原始个信及处理另评。</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="s_scope" value="personal">Identifiable or mixed 可识别或混合</label>
+        <label class="opt"><input type="radio" name="s_scope" value="candidate">Unlinked non-PI candidate; evidence review required 未关联非个信候选，需核实依据</label>
+        <label class="opt"><input type="radio" name="s_scope" value="unknown">Not sure 不确定</label>
+      </div>
+    </div>
     <div class="simple-q" data-q="region">
       <label class="q">1. Where are your users or customers located? 用户/客户位于哪里？</label>
       <div class="opts">
@@ -598,7 +606,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 
         <div class="alert alert-info">
           ℹ️ Select all applicable data fields and purposes. Classification is indicative; assess identifiability and sensitivity in context. Under PIPL Arts. 4 and 73, only data that cannot identify a person and cannot be restored is anonymous. Aggregation alone is insufficient. Assess any identifiable source data and the anonymization process separately.<br>
-          <span style="font-size:12px; color:var(--text-muted);">根据《个人信息保护法》第4、73条，只有无法识别个人且不能复原的信息才属于匿名化信息。聚合或去标识化本身不等于匿名化；原始个人信息及匿名化处理过程应另行评估。仍可关联个人的应按个人信息评估，并核实敏感性；不确定的选待核实。</span>
+          <span style="font-size:12px; color:var(--text-muted);">根据《个人信息保护法》第4、73条，只有无法识别个人且不能复原的信息才属于匿名化信息。聚合或去标识化本身不等于匿名化；原始个人信息及匿名化处理过程应另行评估。仍可关联个人的应按个人信息评估，并核实敏感性；不确定的选待核实。</span><br><strong>Contextual identification / 情境识别：</strong> <a href="https://www.tc260.org.cn/tc260/tzgg/202612/1f38ae6dffab47f5b7b3e432f3ceaaaf.shtml" target="_blank" rel="noopener noreferrer">TC260-PG-202616A (2026-12-11; 全国网络安全标准化技术委员会秘书处实践指南 §§5.2–5.3)</a>. Consider content, purpose or effect linking the information to a natural person; include reasonable means of the handler and others reasonably likely to obtain it. Merely theoretical/negligible identification is not sufficient. In unlinked manufacturing/stock contexts e.g. device IMEI or vehicle VIN may be non-PI, but linking with orders or servicing records may turn them into PI. Record evidence, realistic linkage, costs, available/foreseeable technology, management failures, retention and reassessment. This guide does not amend PIPL Arts. 4/73.<br><span style="font-size:12px;">根据内容、目的或结果判断关联，并结合处理者及合理可能获得数据者的合理识别手段评估；仅理论上或可忽略的识别可能性不足以认定可识别。未关联自然人的生产库存IMEI/VIN可能不构成个人信息；关联订单/售后记录后可能构成个人信息。记录依据、关联能力、成本、技术发展、管理失效风险、保存期及复评安排。本指南未修改个保法第4、73条。</span>
         </div>
 
         <!-- Data Fields Multi-Select -->
@@ -640,7 +648,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
               <label class="ms-option"><input type="checkbox" value="Vehicle Info 车辆信息" data-type="personal" onchange="onFieldCheckChange()"> Vehicle Info 车辆信息</label>
               <label class="ms-option"><input type="checkbox" value="Property Info 财产信息" data-type="personal" onchange="onFieldCheckChange()"> Property Info 财产信息</label>
               <label class="ms-option"><input type="checkbox" value="Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据" data-type="personal" onchange="onFieldCheckChange()"> Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据 (check sensitivity 核实敏感性)</label>
-              <div class="ms-group-label">⚪ Confirmed Anonymous / Review 已确认匿名化 / 待核实</div>
+              <div class="ms-group-label">⚪ Context-assessed / Anonymous / Review 情境判断 / 匿名化 / 待核实</div>
+              <label class="ms-option"><input type="checkbox" value="Context-assessed Unlinked Data 经情境评估未关联自然人的数据" data-type="review" onchange="onFieldCheckChange()"> Context-assessed Unlinked Data 经情境评估未关联自然人的数据 (evidence below / 需填写依据)</label>
               <label class="ms-option"><input type="checkbox" value="Confirmed Anonymous Data 已确认匿名化数据" data-type="nonpersonal" onchange="onFieldCheckChange()"> Confirmed Anonymous Data 已确认匿名化数据 (not identifiable or reversible 无法识别且不能复原)</label>
               <label class="ms-option"><input type="checkbox" value="Aggregated/Anonymized Data 聚合匿名数据" data-type="review" onchange="onFieldCheckChange()"> Identifiability not confirmed / legacy aggregate data 可识别性待核实 / 旧聚合匿名数据</label>
               <label class="ms-option"><input type="checkbox" value="Business Data 业务数据" data-type="personal" onchange="onFieldCheckChange()"> Business Data 业务数据</label>
@@ -649,7 +658,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
           </div>
         </div>
 
-        <!-- Processing Purpose Multi-Select -->
+        <div class="form-group" style="margin-top:12px;">
+<label class="form-label" for="contextDataset">Context-assessed non-PI: dataset, processing stage and affected parties / 情境评估非个人信息：数据集、阶段及主体</label>
+<input class="form-input" id="contextDataset" placeholder="e.g. factory stock VIN only, no customer/order linkage / 仅生产库存VIN、无客户订单关联" oninput="onFieldCheckChange()">
+<label class="form-label" for="contextMeans">Evidence of no reasonably likely identification / 无合理可行识别手段的证据</label>
+<textarea class="form-textarea" id="contextMeans" placeholder="Content, purpose/effect; linkage by us and reasonably likely recipients; cost, access, technology, failure risks / 内容、目的或结果；本方及合理可能接收者的关联手段、成本、访问、技术、失效风险" oninput="onFieldCheckChange()"></textarea>
+<label class="form-label" for="contextRecheck">Retention and reassessment triggers / 保存期限及复评触发条件</label>
+<input class="form-input" id="contextRecheck" placeholder="Review when sales link, external data or new technology appear / 销售关联、外部数据或新技术出现时复评" oninput="onFieldCheckChange()">
+<label><input type="checkbox" id="contextVerified" onchange="onFieldCheckChange()"> I have assessed the stated unlinked dataset and concluded no realistically identifiable natural person; if identifiable source PI was anonymised, separately apply PIPL Art. 73. / 已对上述未关联数据进行评估，确认不存在现实可识别的自然人；如系原始个人信息匿名化，另按个保法第73条判断。</label>
+</div>
+<!-- Processing Purpose Multi-Select -->
         <div class="ms-section" style="margin-top:16px;">
           <label class="ms-label">Processing Purposes 处理目的 <span class="ms-count" id="purposeCount">0 selected</span></label>
           <div class="ms-dropdown" id="purposeDropdown">
@@ -687,7 +705,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
               <div id="personalFieldsList" class="cls-fields-list"></div>
             </div>
             <div class="cls-result-box" style="border:1px solid var(--border);">
-              <div class="cls-box-title">Confirmed Anonymous Data / Non-PI<br><span>已确认匿名化数据 / 非个人信息</span></div>
+              <div class="cls-box-title">Confirmed Anonymous or Context-assessed Non-PI<br><span>已确认匿名化或情境评估非个人信息</span></div>
               <div id="anonymousFieldsList" class="cls-fields-list"></div>
             </div>
             <div class="cls-result-box" style="border:1px solid var(--border);">
@@ -1146,9 +1164,21 @@ const SECURITY_MEASURES = {
 
 // PIPL Arts. 4, 28 and 73; TC260-PG-202616A (2026-12-11 guidance).
 const ANONYMOUS_FIELD = 'Confirmed Anonymous Data 已确认匿名化数据';
+const CONTEXT_FIELD = 'Context-assessed Unlinked Data 经情境评估未关联自然人的数据';
+function readContextEvidence() {
+  const val = id => String(document.getElementById(id)?.value || '').trim();
+  const dataset = val('contextDataset'), means = val('contextMeans'), reassess = val('contextRecheck');
+  const confirmed = !!document.getElementById('contextVerified')?.checked;
+  return {dataset, means, reassess, confirmed, complete: !!(dataset && means && reassess && confirmed)};
+}
 const LINKABLE_FIELD = 'Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据';
 const LEGACY_AGGREGATE_FIELD = 'Aggregated/Anonymized Data 聚合匿名数据';
 function aggregateClassification(name) {
+  if (name === CONTEXT_FIELD) {
+    const evidence = readContextEvidence();
+    return evidence.complete ? {type:'Non-PI 非个人信息',category:name+' — stated context only 仅限所述情境',level:'Non-public 非公开',isSensitive:false,contextEvidence:evidence} :
+      {type:'Review Required 待核实',category:name+' — evidence missing 缺少情境识别证据',level:'Confidential 保密',isSensitive:false,needsReview:true,contextEvidence:evidence};
+  }
   if (name === ANONYMOUS_FIELD) return { type: 'Non-PI 非个人信息', category: name, level: 'Non-public 非公开', isSensitive: false };
   if (name === LINKABLE_FIELD) return { type: 'Personal Info 个人信息', category: name + ' — sensitivity review 核实敏感性', level: 'Confidential 保密', isSensitive: false, needsSensitivityReview: true };
   if (name === LEGACY_AGGREGATE_FIELD) return { type: 'Review Required 待核实', category: 'Identifiability not confirmed 可识别性待核实', level: 'Confidential 保密', isSensitive: false, needsReview: true };
@@ -1221,7 +1251,7 @@ function buildFieldOptions() {
     options.push({ label: f.category, type: 'Personal Info 个人信息', level: f.level, group: 'General Personal Information 一般个人信息' });
   });
   // Aggregation/identifiability must be confirmed explicitly, never inferred from a keyword.
-  [LINKABLE_FIELD, ANONYMOUS_FIELD, LEGACY_AGGREGATE_FIELD].forEach(label => {
+  [LINKABLE_FIELD, ANONYMOUS_FIELD, LEGACY_AGGREGATE_FIELD, CONTEXT_FIELD].forEach(label => {
     const c = aggregateClassification(label);
     options.push({ label, type: c.type, level: c.level, group: 'Anonymity and identifiability 匿名化与可识别性' });
   });
@@ -1342,7 +1372,7 @@ function renderClassificationSummary() {
   const classify = f => aggregateClassification(f.name) || f.classification || {};
   const sensitiveFields = dataFields.filter(f => /^Sensitive/.test(classify(f).type || ''));
   const personalFields = dataFields.filter(f => /^Personal Info/.test(classify(f).type || ''));
-  const anonymousFields = dataFields.filter(f => f.name === ANONYMOUS_FIELD);
+  const anonymousFields = dataFields.filter(f => f.name === ANONYMOUS_FIELD || (f.name === CONTEXT_FIELD && !classify(f).needsReview));
   const reviewFields = dataFields.filter(f => !sensitiveFields.includes(f) && !personalFields.includes(f) && !anonymousFields.includes(f));
   const render = (node, fields, style) => {
     node.innerHTML = fields.length ? fields.map(f => `<div class="cls-field-tag ${style}">${escHTML(aggregateClassification(f.name)?.category || f.name)}</div>`).join('') : '<span style="color:var(--text-muted); font-size:13px;">None 无</span>';
@@ -2067,6 +2097,7 @@ function generateSummary() {
     dfContainer.innerHTML = html;
   }
 
+  if(dataFields.some(f=>f.name===CONTEXT_FIELD)) { const e=readContextEvidence(); dfContainer.innerHTML += `<div class="alert alert-info">TC260 contextual identification / 情境识别: ${e.complete?"Non-PI in documented context only / 仅所述情境非个信":"Review required / 待核实"}<br>Dataset 数据集: ${escHTML(e.dataset)}<br>Means 识别手段: ${escHTML(e.means)}<br>Retention/review 保存与复评: ${escHTML(e.reassess)}<br>PI sources, other processing and future linkage require separate review. 原始个人信息、其他处理及后续关联另行评估。</div>`; }
   // Modules summary
   const modContainer = document.getElementById('summaryModules');
   let modHTML = '';
@@ -2145,7 +2176,8 @@ function collectAllData() {
     assessDate: document.getElementById('assessDate').value,
     projectName: document.getElementById('projectName').value,
     bizFunction: document.getElementById('bizFunction').value,
-    dataFields: dataFields.map(f => ({ name: f.name, classification: f.classification, purpose: f.purpose })),
+    dataFields: dataFields.map(f => ({ name: f.name, classification: aggregateClassification(f.name)||f.classification, purpose: f.purpose })),
+    contextIdentifiability: readContextEvidence(),
     triggeredModules: Array.from(triggeredModules),
     actionTasks: actionTasks.map(t => ({ module: t.module, assignee: t.assignee, description: t.description, descCn: t.descCn, priority: t.priority, status: t.status })),
     timestamp: new Date().toISOString()
@@ -2456,6 +2488,7 @@ function buildPolicyHandoff() {
     storageLocation: safeVal('storageLocation'),
     retentionPeriod: safeVal('retentionPeriod'),
     rawDataFields: rawFields,
+    contextIdentifiability: readContextEvidence(),
       recipients: recipients,
     policyCategories: buckets,
     policySensitive: Array.from(sensitiveTriggers).filter(s => s !== '__piplSensitive__'),
@@ -2812,7 +2845,7 @@ function openPaywallModal(){var m=document.getElementById("paywallModal");if(m)m
   function readAnswers(){
     var a={};
     a.region=[].slice.call(document.querySelectorAll('input[name=s_region]:checked')).map(function(x){return x.value;});
-    ['s_sensitive','s_volume','s_vendors','s_crossborder','s_automated'].forEach(function(n){
+    ['s_scope','s_sensitive','s_volume','s_vendors','s_crossborder','s_automated'].forEach(function(n){
       var c=document.querySelector('input[name='+n+']:checked'); a[n.slice(2)]=c?c.value:null;
     });
     return a;
@@ -2836,6 +2869,7 @@ function openPaywallModal(){var m=document.getElementById("paywallModal");if(m)m
     else if(score>=2){ level='Medium risk 中风险'; cls='med'; }
     else { level='Lower risk 较低风险'; cls='low'; }
 
+    if(a.scope!=='personal'){ missing.push('Personal-information scope not confirmed. Document the specific operation, reasonable means of relevant parties and recipients, linkage, retention and reassessment in Expert Mode; do not treat unknown or candidate data as exempt. 个人信息范围未确认；在专家模式记录具体情境、相关主体与接收者的合理识别手段、关联性、保存期和复评，不得直接豁免。'); if(score<2){level='Scope review required 范围待核实';cls='med';} }
     if(!modules.length) modules.push('Base assessment only — no special modules triggered yet 仅基础评估');
     if(a.sensitive==='yes' || a.region.indexOf('china')>-1) next.push('Proceed to Expert Mode to complete the full PIPIA. 进入专家模式完成完整 PIPIA。');
     if(!next.length) next.push('Review your answers, then continue to Expert Mode when ready. 核对答案后进入专家模式。');
