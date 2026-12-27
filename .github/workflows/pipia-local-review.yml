@@ -1,0 +1,27 @@
+name: pipia-local-review-browser
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'pipia.html'
+      - 'pipia-handoff.js'
+      - 'la-paywall.js'
+      - 'tests/pipia-handoff.test.cjs'
+      - '.github/workflows/pipia-local-review.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Cross-device PIPIA handoff inside isolated browser fixture
+        run: node tests/pipia-handoff.test.cjs

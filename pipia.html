@@ -1391,9 +1391,7 @@ function renderDataFields() {
 
 
 function escHTML(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 // ==========================================
@@ -1575,8 +1573,8 @@ function renderTaskTracker() {
   container.innerHTML = actionTasks.map(t => `
     <tr>
       <td><span class="module-tag ${t.priority === 'high' ? 'required' : 'optional'}" style="font-size:11px;">M${t.module}</span></td>
-      <td><span class="badge ${t.assignee === 'Legal' ? 'badge-sensitive' : t.assignee === 'IT' ? 'badge-normal' : 'badge-nonpublic'}">${t.assignee}</span></td>
-      <td><strong>${t.description}</strong><br><span style="font-size:11px; color:var(--text-muted);">${t.descCn}</span></td>
+      <td><span class="badge ${t.assignee === 'Legal' ? 'badge-sensitive' : t.assignee === 'IT' ? 'badge-normal' : 'badge-nonpublic'}">${escHTML(t.assignee)}</span></td>
+      <td><strong>${escHTML(t.description)}</strong><br><span style="font-size:11px; color:var(--text-muted);">${escHTML(t.descCn)}</span></td>
       <td><span style="color:${t.priority === 'high' ? 'var(--danger)' : 'var(--warning)'}; font-weight:600;">${t.priority === 'high' ? '🔴 High 高' : '🟡 Medium 中'}</span></td>
       <td><button class="remove-btn" onclick="removeTask('${t.id}')" title="Dismiss">✕</button></td>
     </tr>
@@ -2064,7 +2062,7 @@ function getHighestSecurityLevel() {
 // ==========================================
 function generateSummary() {
   const grid = document.getElementById('summaryGrid');
-  const getValue = id => document.getElementById(id)?.value || '-';
+  const getValue = id => escHTML(document.getElementById(id)?.value || '-');
   const getSelected = id => {
     const sel = document.querySelector(`#${id} .radio-pill.selected`);
     return sel ? sel.textContent : '-';
@@ -2127,7 +2125,7 @@ function generateSummary() {
     let taskHTML = '<table class="data-table"><thead><tr><th>Module</th><th>Assignee 负责方</th><th>Task Description 任务描述</th><th>Priority 优先级</th></tr></thead><tbody>';
     actionTasks.forEach(t => {
       const prColor = t.priority === 'high' ? 'var(--danger)' : t.priority === 'medium' ? 'var(--warning)' : 'var(--success)';
-      taskHTML += `<tr><td><span class="module-tag ${t.priority === 'high' ? 'required' : 'optional'}" style="font-size:11px;">M${t.module}</span></td><td><span class="badge ${t.assignee === 'Legal' ? 'badge-sensitive' : t.assignee === 'IT' ? 'badge-normal' : 'badge-nonpublic'}">${t.assignee}</span></td><td><strong>${t.description}</strong><br><small style="color:var(--text-muted);">${t.descCn}</small></td><td style="color:${prColor};font-weight:600;text-transform:capitalize;">${t.priority}</td></tr>`;
+      taskHTML += `<tr><td><span class="module-tag ${t.priority === 'high' ? 'required' : 'optional'}" style="font-size:11px;">M${t.module}</span></td><td><span class="badge ${t.assignee === 'Legal' ? 'badge-sensitive' : t.assignee === 'IT' ? 'badge-normal' : 'badge-nonpublic'}">${escHTML(t.assignee)}</span></td><td><strong>${escHTML(t.description)}</strong><br><small style="color:var(--text-muted);">${escHTML(t.descCn)}</small></td><td style="color:${prColor};font-weight:600;text-transform:capitalize;">${escHTML(t.priority)}</td></tr>`;
     });
     taskHTML += '</tbody></table>';
     taskHTML += `<div class="alert alert-info" style="margin-top:12px;">Total action items: <strong>${actionTasks.length}</strong> | Legal: <strong>${actionTasks.filter(t=>t.assignee==='Legal').length}</strong> | IT: <strong>${actionTasks.filter(t=>t.assignee==='IT').length}</strong> | Business: <strong>${actionTasks.filter(t=>t.assignee==='Business').length}</strong></div>`;
@@ -2188,7 +2186,7 @@ function exportReport() {
   generateSummary();
   const reportWindow = window.open('', '_blank');
   const content = `
-<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PIPIA Report - ${document.getElementById('refNo').value || 'Draft'}</title>
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PIPIA Report - ${escHTML(document.getElementById('refNo').value || 'Draft')}</title>
 <style>
 body{font-family:-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:40px;color:#2d3748;line-height:1.6;}
 h1{color:#1a365d;border-bottom:3px solid #1a365d;padding-bottom:10px;}
@@ -2295,15 +2293,16 @@ td{padding:8px 10px;border-bottom:1px solid #e2e8f0;}
 <div class="no-print" style="max-width:900px;margin:0 auto 8px;padding:14px 16px;background:#1a365d;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;"><div style="color:#fff;font-size:13px;line-height:1.5;"><strong style="font-size:15px;">打印 / 另存为 PDF</strong><br><span style="color:#cbd5e0;">提示：在打印对话框中选择“另存为 PDF / Save as PDF”即可保存副本。 Tip: in the print dialog choose “Save as PDF” to keep a copy.</span></div><button onclick="window.print()" style="background:#38a169;color:#fff;border:none;border-radius:8px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2);">🖨️ Print / Save as PDF</button></div>
 <h1>PIPIA Assessment Report<br><small style="font-weight:400;font-size:14px;color:#718096;">个人信息保护影响评估报告</small></h1>
 <div class="meta">
-  <div class="meta-item"><label>Reference No.</label><div class="val">${document.getElementById('refNo').value || '-'}</div></div>
-  <div class="meta-item"><label>Date</label><div class="val">${document.getElementById('assessDate').value || '-'}</div></div>
-  <div class="meta-item"><label>Project</label><div class="val">${document.getElementById('projectName').value || '-'}</div></div>
-  <div class="meta-item"><label>Business Function</label><div class="val">${document.getElementById('bizFunction').value || '-'}</div></div>
+  <div class="meta-item"><label>Reference No.</label><div class="val">${escHTML(document.getElementById('refNo').value || '-')}</div></div>
+  <div class="meta-item"><label>Date</label><div class="val">${escHTML(document.getElementById('assessDate').value || '-')}</div></div>
+  <div class="meta-item"><label>Project</label><div class="val">${escHTML(document.getElementById('projectName').value || '-')}</div></div>
+  <div class="meta-item"><label>Business Function</label><div class="val">${escHTML(document.getElementById('bizFunction').value || '-')}</div></div>
 </div>
 
 <div style="margin-top:18px;padding:14px 18px;background:#fff8e1;border-left:4px solid #d69e2e;border-radius:6px;color:#5a4012;font-size:13px;line-height:1.55;"><strong>⚠️ Not legal advice.</strong> This report is a starting template generated from your inputs. It is <strong>not legal advice</strong> and may not reflect the latest regulatory guidance. Have qualified counsel review before relying on it. <span style="color:#7a5b1a;">本报告仅为模板工具，不构成法律意见，依赖前请咨询有资质的法律顾问。</span></div>
 
 <h2>Data Fields & Classification 数据字段与分类</h2>
+${window.pipiaLocalReviewSummary?.()?`<p>${escHTML(window.pipiaLocalReviewSummary())}</p>`:""}
 <table><thead><tr><th>Data Field</th><th>Type</th><th>Category</th><th>Level</th><th>Purpose</th></tr></thead><tbody>
 ${dataFields.filter(f=>f.name).map(f=>{
   const c=f.classification||{type:'-',category:'-',level:'-'};
@@ -2328,7 +2327,7 @@ ${Object.entries(SECURITY_MEASURES[getHighestSecurityLevel()]||{}).map(([phase, 
 ${actionTasks.length === 0 ? '<p style="color:#a0aec0;">No action items triggered.</p>' : `
 <p>Total: <strong>${actionTasks.length}</strong> items | Legal: <strong>${actionTasks.filter(t=>t.assignee==='Legal').length}</strong> | IT: <strong>${actionTasks.filter(t=>t.assignee==='IT').length}</strong> | Business: <strong>${actionTasks.filter(t=>t.assignee==='Business').length}</strong></p>
 <table><thead><tr><th>Module</th><th>Assignee</th><th>Task Description</th><th>Priority</th></tr></thead><tbody>
-${actionTasks.map(t=>`<tr><td>M${t.module}</td><td>${t.assignee}</td><td><strong>${t.description}</strong><br><small style="color:#718096;">${t.descCn}</small></td><td style="color:${t.priority==='high'?'#e53e3e':t.priority==='medium'?'#d69e2e':'#38a169'};font-weight:600;text-transform:capitalize;">${t.priority}</td></tr>`).join('')}
+${actionTasks.map(t=>`<tr><td>M${t.module}</td><td>${escHTML(t.assignee)}</td><td><strong>${escHTML(t.description)}</strong><br><small style="color:#718096;">${escHTML(t.descCn)}</small></td><td style="color:${t.priority==='high'?'#e53e3e':t.priority==='medium'?'#d69e2e':'#38a169'};font-weight:600;text-transform:capitalize;">${escHTML(t.priority)}</td></tr>`).join('')}
 </tbody></table>`}
 
 
@@ -2764,14 +2763,14 @@ function renderConsolidatedResult(){
   html+='<div style="font-weight:700;color:#2d3748;margin:10px 0 4px;">Risk matrix / 风险矩阵</div>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="background:#f7fafc;"><th style="text-align:left;padding:6px;border:1px solid #e2e8f0;">Source / 来源</th><th style="text-align:left;padding:6px;border:1px solid #e2e8f0;">Risk</th><th style="text-align:left;padding:6px;border:1px solid #e2e8f0;">DPO comment / mitigation</th></tr>';
   flags.forEach(function(f){ html+='<tr><td style="padding:6px;border:1px solid #e2e8f0;">'+f.source+'</td><td style="padding:6px;border:1px solid #e2e8f0;">'+riskBadge(f.level)+'</td><td style="padding:6px;border:1px solid #e2e8f0;">'+(f.recommendation||'')+'</td></tr>'; });
-  mods.forEach(function(m){ html+='<tr><td style="padding:6px;border:1px solid #e2e8f0;">Module '+m.module+'</td><td style="padding:6px;border:1px solid #e2e8f0;">'+riskBadge(m.level)+'</td><td style="padding:6px;border:1px solid #e2e8f0;">'+((m.riskComment||'')+(m.comments?(' | '+m.comments):''))+'</td></tr>'; });
+  mods.forEach(function(m){ html+='<tr><td style="padding:6px;border:1px solid #e2e8f0;">Module '+m.module+'</td><td style="padding:6px;border:1px solid #e2e8f0;">'+riskBadge(m.level)+'</td><td style="padding:6px;border:1px solid #e2e8f0;">'+escHTML((m.riskComment||'')+(m.comments?(' | '+m.comments):''))+'</td></tr>'; });
   html+='</table>';
   var pre=(window._dpoPreModuleVal||'');
-  if(pre){ html+='<div style="font-weight:700;color:#2d3748;margin:12px 0 4px;">DPO recommendation (pre-module) / 模块前建议</div><div style="font-size:13px;color:#4a5568;">'+pre+'</div>'; }
+  if(pre){ html+='<div style="font-weight:700;color:#2d3748;margin:12px 0 4px;">DPO recommendation (pre-module) / 模块前建议</div><div style="font-size:13px;color:#4a5568;">'+escHTML(pre)+'</div>'; }
   var actions=[];
   flags.forEach(function(f){ if(f.recommendation) actions.push(f.recommendation); });
   mods.forEach(function(m){ if(m.changes) actions.push('Module '+m.module+': '+m.changes); });
-  if(actions.length){ html+='<div style="font-weight:700;color:#2d3748;margin:12px 0 4px;">Recommended mitigation actions / 建议的缓解措施</div><ul style="margin:0;padding-left:18px;font-size:13px;color:#4a5568;">'; actions.forEach(function(a){ html+='<li>'+a+'</li>'; }); html+='</ul>'; }
+  if(actions.length){ html+='<div style="font-weight:700;color:#2d3748;margin:12px 0 4px;">Recommended mitigation actions / 建议的缓解措施</div><ul style="margin:0;padding-left:18px;font-size:13px;color:#4a5568;">'; actions.forEach(function(a){ html+='<li>'+escHTML(a)+'</li>'; }); html+='</ul>'; }
   html+='</div>';
   el.innerHTML=html;
 }
@@ -2910,5 +2909,6 @@ function openPaywallModal(){var m=document.getElementById("paywallModal");if(m)m
   });
 })();
 </script>
+<script src="/pipia-handoff.js"></script>
 </body>
 </html>
