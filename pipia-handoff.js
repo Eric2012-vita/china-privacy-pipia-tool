@@ -76,7 +76,7 @@
   }
   function locked(reviewer){return mode==='author'?reviewer:mode==='reviewer'?!reviewer:true;}
   function controlList(part){
-    return [...document.querySelectorAll('.step-section input,.step-section select,.step-section textarea')].filter(el=>{
+    return [...document.querySelector('div.container').querySelectorAll('input,select,textarea')].filter(el=>{
       if(['button','submit','file','reset','hidden','search'].includes(el.type)||el.classList.contains('ms-search')||el.id==='fieldSearch'||el.id==='purposeSearch')return false;
       if(part==='review')return reviewerControl(el);
       if(reviewerControl(el))return false;
@@ -95,7 +95,7 @@
   }
   const readControls=part=>[...keyMap(part)].map(([key,el])=>({key,value:el.type==='checkbox'||el.type==='radio'?el.checked:String(el.value)}));
   function readPills(reviewer){
-    return [...document.querySelectorAll('.step-section .radio-pills[id]')].filter(g=>!!g.querySelector('span.radio-pill')&&reviewerControl(g)===reviewer).map(g=>({id:g.id,index:[...g.querySelectorAll('span.radio-pill')].findIndex(x=>x.classList.contains('selected'))}));
+    return [...document.querySelector('div.container').querySelectorAll('.radio-pills[id]')].filter(g=>!!g.querySelector('span.radio-pill')&&reviewerControl(g)===reviewer).map(g=>({id:g.id,index:[...g.querySelectorAll('span.radio-pill')].findIndex(x=>x.classList.contains('selected'))}));
   }
   function applyControls(rows,part,strict=true){
     assertControls(rows);const map=keyMap(part);
@@ -162,7 +162,7 @@
   }
   function applyLocks(){
     for(const part of ['static','module','review'])for(const el of controlList(part))lockElement(el,locked(part==='review'));
-    for(const g of document.querySelectorAll('.step-section .radio-pills[id]'))for(const p of g.querySelectorAll('span.radio-pill'))lockElement(p,locked(reviewerControl(g)));
+    for(const g of document.querySelector('div.container').querySelectorAll('.radio-pills[id]'))for(const p of g.querySelectorAll('span.radio-pill'))lockElement(p,locked(reviewerControl(g)));
     for(const el of document.querySelectorAll('.header-actions button[onclick*="importRelationshipMap"],#taskTrackerBody button.remove-btn'))lockElement(el,mode!=='author');
     for(const id of ['localReviewerName','localOpinion','localActions','localReturn','localApprove','localApproveConditions'])lockElement($(id),mode!=='reviewer'||busy);
     $('localSubmit').disabled=mode!=='author'||busy;
