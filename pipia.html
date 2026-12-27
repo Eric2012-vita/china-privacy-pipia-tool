@@ -339,6 +339,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 <div id="simpleMode" style="display:none;">
   <button type="button" class="simple-back" onclick="backToChooser()">← Back to mode choice 返回</button>
   <div class="simple-card">
+    <div class="simple-q" data-q="scope">
+      <label class="q">0. Can a natural person be identified in the actual context? 具体情境下能否识别自然人？</label><p>Consider linkage by your organisation or others reasonably likely to obtain the data; e.g. unlinked stock VIN vs VIN linked to sale/repair records. Purely theoretical or negligible identification is not sufficient. Anonymised source personal information must still satisfy PIPL Art.73 and be assessed separately. / 考虑本方及合理可能获得数据者的关联能力；如仅库存VIN与已关联销售或维修记录的VIN不同。仅理论上或可忽略的识别可能性不足以构成可识别。匿名化仍须符合个保法第73条，原始个信及处理另评。</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="s_scope" value="personal">Identifiable or mixed 可识别或混合</label>
+        <label class="opt"><input type="radio" name="s_scope" value="candidate">Unlinked non-PI candidate; evidence review required 未关联非个信候选，需核实依据</label>
+        <label class="opt"><input type="radio" name="s_scope" value="unknown">Not sure 不确定</label>
+      </div>
+    </div>
     <div class="simple-q" data-q="region">
       <label class="q">1. Where are your users or customers located? 用户/客户位于哪里？</label>
       <div class="opts">
@@ -2837,7 +2845,7 @@ function openPaywallModal(){var m=document.getElementById("paywallModal");if(m)m
   function readAnswers(){
     var a={};
     a.region=[].slice.call(document.querySelectorAll('input[name=s_region]:checked')).map(function(x){return x.value;});
-    ['s_sensitive','s_volume','s_vendors','s_crossborder','s_automated'].forEach(function(n){
+    ['s_scope','s_sensitive','s_volume','s_vendors','s_crossborder','s_automated'].forEach(function(n){
       var c=document.querySelector('input[name='+n+']:checked'); a[n.slice(2)]=c?c.value:null;
     });
     return a;
@@ -2861,6 +2869,7 @@ function openPaywallModal(){var m=document.getElementById("paywallModal");if(m)m
     else if(score>=2){ level='Medium risk 中风险'; cls='med'; }
     else { level='Lower risk 较低风险'; cls='low'; }
 
+    if(a.scope!=='personal'){ missing.push('Personal-information scope not confirmed. Document the specific operation, reasonable means of relevant parties and recipients, linkage, retention and reassessment in Expert Mode; do not treat unknown or candidate data as exempt. 个人信息范围未确认；在专家模式记录具体情境、相关主体与接收者的合理识别手段、关联性、保存期和复评，不得直接豁免。'); if(score<2){level='Scope review required 范围待核实';cls='med';} }
     if(!modules.length) modules.push('Base assessment only — no special modules triggered yet 仅基础评估');
     if(a.sensitive==='yes' || a.region.indexOf('china')>-1) next.push('Proceed to Expert Mode to complete the full PIPIA. 进入专家模式完成完整 PIPIA。');
     if(!next.length) next.push('Review your answers, then continue to Expert Mode when ready. 核对答案后进入专家模式。');
