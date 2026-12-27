@@ -689,7 +689,7 @@ function generateCN() {
   if (share) separateConsentTriggers.push('向第三方提供个人信息（第23条）');
   if (intl) separateConsentTriggers.push('向境外提供个人信息（第39条）');
   if (autoDecision && !autoOptOut) separateConsentTriggers.push('自动化决策尚未提供拒绝/退出机制（第24条，待完善）');
-  const reviewPlaceholder = [cnFlags.identifiabilityReview ? '【待核实旧聚合匿名数据是否仍可识别个人，并补充实际信息类别】' : '', cnData.fields.includes('linkable_data') ? '【需确认可关联信息的具体类别及敏感性】' : ''].filter(Boolean).join('；');
+  const reviewPlaceholder = [cnFlags.identifiabilityReview ? '【待核实旧聚合匿名数据或未完成情境评估的数据是否仍可识别个人，并补充实际信息类别】' : '', cnData.fields.includes('linkable_data') ? '【需确认可关联信息的具体类别及敏感性】' : ''].filter(Boolean).join('；');
   const fieldItems = (fields.map(f => `<li><strong>${esc(f.label)}</strong>（如：${esc(f.ex)}）${f.sensitive ? ' — <em>敏感个人信息（第28条）</em>' : ''}</li>`).join('') || '<li>【个人信息类别】</li>') + (reviewPlaceholder ? '<li>' + reviewPlaceholder + '</li>' : '');
   const purposeRows = purposes.map(p => `<tr><td>${esc(p.label)}</td><td>${esc(p.legal)}</td></tr>`).join('') || '<tr><td>【处理目的】</td><td>【法定依据】</td></tr>';
   const shareBlock = share ? `<ul>${shareList.map(s => `<li>${esc(s)}</li>`).join('') || '<li>【接收方】</li>'}</ul><p>共享时我们将取得您的<strong>单独同意</strong>（第23条）。</p>` : '<p>除法律法规另有规定外，我们不会向第三方提供您的个人信息。</p>';
@@ -750,11 +750,12 @@ function applyPipiaData(data) {
   if (_src.length) {
     const mapKeyword = {'姓名':'name','名字':'name','name':'name','手机':'phone','电话':'phone','phone':'phone','邮箱':'email','email':'email','地址':'addr','address':'addr','人脸':'biometric','指纹':'biometric','声纹':'biometric','生物':'biometric','医疗':'medical','健康':'medical','病历':'medical','银行':'financial','支付':'financial','账户':'financial','位置':'location_track','轨迹':'location_track','GPS':'location_track','身份证':'idcard','护照':'idcard','未成年':'minor','14岁':'minor','儿童':'minor','宗教':'religion'};
     cnData.fields = [];
-    let requiresReview = false, linkable = false, anonymous = false;
+    let requiresReview = false, linkable = false, anonymous = false, contextual = false;
     _src.forEach(df => {
       const fieldName = df.name || '';
       // Exact labels from the PIPIA assessment, not an inference from keywords.
       if (fieldName === 'Confirmed Anonymous Data 已确认匿名化数据') { anonymous = true; return; }
+      if (fieldName === 'Context-assessed Unlinked Data 经情境评估未关联自然人的数据') { const e=data.contextIdentifiability||df.classification?.contextEvidence||{}; if(e.confirmed&&e.dataset&&e.means&&e.reassess&&df.classification?.type==='Non-PI 非个人信息') contextual=true; else requiresReview=true; return; }
       if (fieldName === 'Aggregated/Anonymized Data 聚合匿名数据') { requiresReview = true; return; }
       if (fieldName === 'Linkable De-identified/Aggregated Data 可关联的去标识化/聚合数据') { linkable = true; if (!cnData.fields.includes('linkable_data')) cnData.fields.push('linkable_data'); return; }
       const n = fieldName.toLowerCase();
@@ -765,7 +766,7 @@ function applyPipiaData(data) {
     cnFlags.identifiabilityReview = requiresReview;
     const review = document.getElementById('cn_pipia_identifiability_review');
     if (review) {
-      review.textContent = [requiresReview ? '旧版聚合匿名数据：请核实能否识别或复原个人。如仍可关联，请勾选相应个人信息类别；未核实前不要认定为匿名化。' : '', linkable ? '可关联的去标识化/聚合数据仍按个人信息处理，请补选实际字段并核实敏感性。' : '', anonymous ? '已确认匿名化输出未纳入个人信息类别；如涉及原始个人信息或匿名化处理过程，请另行核对。' : ''].filter(Boolean).join(' ');
+      review.textContent = [requiresReview ? '旧版聚合匿名数据：请核实能否识别或复原个人。情境判断缺少证据的也需核实。如仍可关联，请勾选相应个人信息类别；未核实前不要认定为匿名化。' : '', linkable ? '可关联的去标识化/聚合数据仍按个人信息处理，请补选实际字段并核实敏感性。' : '', anonymous ? '已确认匿名化输出未纳入个人信息类别；如涉及原始个人信息或匿名化处理过程，请另行核对。' : '', contextual ? '已记录情境评估非个人信息的输出仅在所述情境未纳入个人信息类别；留存TC260识别依据及复评记录，原始个人信息或后续关联另评估。' : ''].filter(Boolean).join(' ');
       review.style.display = review.textContent ? 'block' : 'none';
     }
   }
