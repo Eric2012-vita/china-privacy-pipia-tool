@@ -1,0 +1,25 @@
+name: us-admt-regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'us-compliance/index.html'
+      - 'la-paywall.js'
+      - 'tests/us-admt*.test.cjs'
+      - '.github/workflows/us-admt-regression.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/us-admt.test.cjs
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - run: node tests/us-admt-browser.test.cjs

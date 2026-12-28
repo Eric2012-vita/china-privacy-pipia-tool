@@ -56,7 +56,7 @@ input,select,textarea{width:100%;padding:9px;border-radius:6px;border:1px solid 
 <h1>US Privacy Law Triage — "Am I Covered?"</h1>
 <p>Answer the core questions first. We then show only what is relevant, apply the real state-law thresholds, and tell you which laws cover you, why, and the statute behind each call.</p>
 </section>
-<div class="disclaimer"><div class="box"><strong>Read me first.</strong> This is an educational triage tool, not legal advice, and it does not create an attorney-client relationship. Results are based on general statutory thresholds and citations as understood in early 2025; US state privacy and AI laws change quickly. Use the "Export for counsel" button and have a qualified US privacy attorney confirm before you rely on anything here.</div></div>
+<div class="disclaimer"><div class="box"><strong>Read me first.</strong> This is an educational triage tool, not legal advice, and it does not create an attorney-client relationship. General state-law thresholds remain a preliminary screen; California coverage thresholds and Article 11 ADMT guidance were checked on Dec 28, 2026; US state privacy and AI laws change quickly. Use the "Export for counsel" button and have a qualified US privacy attorney confirm before you rely on anything here.</div></div>
 <div class="wrap">
 <div class="card">
   <div class="steplabel">Step 1 of 2</div>
@@ -74,11 +74,14 @@ input,select,textarea{width:100%;padding:9px;border-radius:6px;border:1px solid 
       <label class="check"><input type="checkbox" id="nationwide" onchange="onStateChange()"> Nationwide / not sure</label>
     </div>
   </div>
-  <div class="field"><label class="q">Approx. annual revenue (USD)</label>
+  <div class="field"><label class="q">Prior-calendar-year gross revenue (USD) / 上一日历年度总收入</label>
     <select id="revenue">
-      <option value="lt25">Under $25M</option>
-      <option value="gte25">$25M or more</option>
+      <option value="unknown">Not sure / 不确定</option>
+      <option value="low">At or below $26,625,000</option>
+      <option value="middle">Above $26,625,000 and at or below $28,488,750</option>
+      <option value="high">Above $28,488,750</option>
     </select>
+    <span class="hint">California revenue criterion: over $26,625,000 in 2025–26; over $28,488,750 from Jan 1, 2027 (2027–28). Other coverage criteria and exemptions still matter. <a href="https://cppa.ca.gov/regulations/cpi_adjustment.html">CPPA official threshold update</a>.</span>
   </div>
   <div class="field"><label class="q">Consumers whose data you process, per state, per year</label>
     <select id="volume">
@@ -109,10 +112,22 @@ input,select,textarea{width:100%;padding:9px;border-radius:6px;border:1px solid 
       <div class="checks">
         <label class="check"><input type="checkbox" id="children"> Children / teens use the product</label>
         <label class="check"><input type="checkbox" id="sensitive"> Sensitive data (health, precise geo, biometrics, race, etc.)</label>
-        <label class="check"><input type="checkbox" id="ai"> Customer-facing AI</label>
-        <label class="check"><input type="checkbox" id="admt"> Automated decisions / profiling with significant effects</label>
+        <label class="check"><input type="checkbox" id="ai" onchange="showCaAdmt()"> Customer-facing AI</label>
+        <label class="check"><input type="checkbox" id="admt" onchange="showCaAdmt()"> Automated decisions / profiling with significant effects</label>
       </div>
     </div>
+    <fieldset class="field" id="caAdmtField" style="display:none">
+      <legend class="q">California ADMT / 加州自动化决策 (Article 11)</legend>
+      <span class="hint">Answer for the specific use, not for AI generally. If several uses differ, evaluate each separately. <a href="https://cppa.ca.gov/regulations/pdf/ccpa_updates_cyber_risk_admt_appr_text.pdf#page=112">11 CCR §§ 7001(e), (ddd), 7200, 7220–7222</a>.</span>
+      <label class="q" for="caCoverage">Have you confirmed that the CCPA applies to this business and processing? / 已确认适用 CCPA？</label>
+      <select id="caCoverage"><option value="unknown">Not assessed / 待核实</option><option value="yes">Yes — covered business and use</option><option value="no">No — confirmed outside scope</option></select>
+      <label class="q" for="caDecision">Does this use process personal information to provide or deny a significant opportunity or service? / 涉及个人信息的重大决定？</label>
+      <select id="caDecision"><option value="unknown">Not assessed / 待核实</option><option value="yes">Yes — financial/lending, housing, education, employment/contracting or healthcare</option><option value="no">No — no personal information, advertising only, or another non-significant use</option></select>
+      <span class="hint">Examples include hiring, termination, compensation and educational admission; housing based solely on vacancy or payment is excluded. Ordinary ads are not significant decisions under § 7001(ddd).</span>
+      <label class="q" for="caHuman">How is the actual decision made? / 是否有实质人工决策？</label>
+      <select id="caHuman"><option value="unknown">Not assessed / 待核实</option><option value="replace">Computation replaces human decisions, or no qualifying human involvement</option><option value="review">Human understands the output, analyzes it and other relevant facts, and can make/change the decision</option></select>
+      <span class="hint">All three human-review conditions must be met. Rubber-stamping or post-decision appeal alone is not human involvement for this definition.</span>
+    </fieldset>
     <button class="btn" onclick="generate()">Run triage</button>
     <button class="btn ghost" onclick="editStep1()">&larr; Back</button>
   </div>
@@ -141,27 +156,58 @@ var LAW={CA:'California (CCPA/CPRA)',CO:'Colorado (CPA)',CT:'Connecticut (CTDPA)
 var CITE={CA:'Cal. Civ. Code 1798.140(d) (definition of "business")',CO:'Colo. Rev. Stat. 6-1-1304(1) (applicability)',CT:'Conn. Gen. Stat. 42-515 (applicability)',VA:'Va. Code 59.1-576 (applicability)',TX:'Tex. Bus. & Com. Code 541.002 (applicability; small-business exemption)',OR:'Or. Rev. Stat. 646A.572 (applicability)',NJ:'N.J.S.A. 56:8-166.5 (applicability)'};
 var current='summary';
 var outputs={};
+var lastCaAdmt=null;
+var caGenerated=false;
 function el(id){return document.getElementById(id)}
 function c(id){return el(id)&&el(id).checked}
 function val(id){return el(id)?el(id).value:''}
 function selectedStates(){return Array.prototype.slice.call(document.querySelectorAll('.stateBox:checked')).map(function(x){return x.value})}
 function effectiveStates(){var s=selectedStates();if(c('nationwide')&&!s.length)return ['CA','CO','CT','VA','TX','OR','NJ'];return s;}
+function caNexus(){return selectedStates().indexOf('CA')>=0||c('nationwide')}
+function caRevenueLabel(){var labels={unknown:'Not assessed',low:'At or below $26,625,000',middle:'Above $26,625,000 and at or below $28,488,750',high:'Above $28,488,750'};return labels[val('revenue')]||labels.unknown}
+function caRevenueCriterion(year,band){
+  if(year===2025||year===2026)return band==='middle'||band==='high'?'yes':band==='low'?'no':'unknown';
+  if(year===2027||year===2028)return band==='high'?'yes':band==='middle'||band==='low'?'no':'unknown';
+  return 'unknown';
+}
+function caRevenueReference(year){return year===2025||year===2026?'$26,625,000':year===2027||year===2028?'$28,488,750':'the applicable CPI-adjusted threshold (verify current amount)'}
+function showCaAdmt(){var f=el('caAdmtField');if(f)f.style.display=caNexus()&&(c('admt')||c('ai'))?'block':'none'}
+var CA_ADMT_CITE='11 CCR §§ 7001(e), (ddd), 7200, 7220–7222; final text: https://cppa.ca.gov/regulations/pdf/ccpa_updates_cyber_risk_admt_appr_text.pdf#page=112';
+var CA_ADMT_DATE='Existing in-scope uses must comply by January 1, 2027; new in-scope uses from that date must comply whenever used (§ 7200(b)).';
+var CA_ADMT_ACTION='Provide a specific pre-use notice at/before collecting PI for the use (or before repurposing existing PI), describing purpose, how it works, access and opt-out/appeal options, and non-retaliation (§ 7220). Provide ADMT opt-out unless a documented § 7221(b) exception applies (qualifying human appeal, or narrowly conditioned hiring/admission/work-allocation/compensation exceptions). Support verified access requests explaining purpose, logic and decision outcome (§ 7222). If opt-out is required, provide at least two submission methods; online users need an interactive form linked from the notice. Honor opt-outs before processing or stop as soon as feasible, within 15 business days after a later request, and instruct downstream providers. Review non-retaliation, records, exceptions, and Article 10 risk assessment separately.';
+function caAdmt(){
+  if(!caNexus()||!(c('admt')||c('ai')))return null;
+  var cov=val('caCoverage')||'unknown',dec=val('caDecision')||'unknown',human=val('caHuman')||'unknown';
+  var status='review',finding,action,severity='Medium';
+  if(cov==='no'){status='outside';finding='California ADMT: you reported confirmed CCPA non-coverage for this use.';action='Record the applicability basis and reassess if facts change. Other laws may apply.';}
+  else if(dec==='no'){status='outside';finding='California ADMT: no significant decision involving personal information was reported (advertising alone is excluded).';action='Document the scope; review sale/share, targeted advertising, and other privacy duties independently.';}
+  else if(human==='review'){status='outside';finding='California ADMT: qualifying substantive human involvement was reported for the actual decision.';action='Document how the reviewer understands, assesses and has decision authority; if this changes or the human only rubber-stamps or hears a later appeal, reassess. Other duties may apply.';}
+  else if(cov==='yes'&&dec==='yes'&&human==='replace'){status='covered';severity='High';finding='California ADMT: Article 11 is likely applicable based on your confirmed facts. '+CA_ADMT_DATE+' 加州适用情形须按 2027 年 1 月 1 日期限合规。';action=CA_ADMT_ACTION;}
+  else {finding='California ADMT: applicability needs review, not a confirmed obligation. '+CA_ADMT_DATE+' 适用范围待核实。';action='Confirm covered CCPA business/use, a significant decision involving personal information, and replacement of genuine human decisionmaking. If all apply: '+CA_ADMT_ACTION;}
+  return {status:status,severity:severity,finding:finding,action:action,cite:CA_ADMT_CITE,inputs:'CCPA coverage: '+cov+'; significant decision using PI: '+dec+'; decisionmaking: '+human};
+}
+function reportCaAdmt(){return caGenerated?lastCaAdmt:caAdmt()}
+function otherAiStates(){return effectiveStates().some(function(s){return s!=='CA'})}
 function v100k(){return val('volume')==='gte100k'}
 function v25k(){return val('volume')==='25kto100k'||val('volume')==='gte100k'}
 function sells(){return val('sells')!=='no'}
-function onStateChange(){ if(el('step2').style.display!=='none'){ el('smbField').style.display = effectiveStates().indexOf('TX')>-1 ? 'block':'none'; } }
+function onStateChange(){ if(el('step2').style.display!=='none'){ el('smbField').style.display = effectiveStates().indexOf('TX')>-1 ? 'block':'none'; showCaAdmt(); } }
 function reveal(){
   el('step2').style.display='block';
   el('smbField').style.display = effectiveStates().indexOf('TX')>-1 ? 'block':'none';
+  showCaAdmt();
   el('step2').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function editStep1(){ el('step2').style.display='none'; }
 function assess(s){
   if(s==='CA'){
-    if(val('revenue')==='gte25') return {status:'applies',why:'Your business has $25M+ annual revenue, which alone makes CCPA/CPRA apply to a for-profit handling California residents data.'};
-    if(v100k()) return {status:'applies',why:'You process the personal data of 100,000+ California consumers/households a year, which triggers CCPA/CPRA.'};
-    if(val('sells')==='major') return {status:'likely',why:'If 50%+ of your revenue comes from selling/sharing personal data, CCPA/CPRA applies regardless of size. Confirm the revenue mix.'};
-    return {status:'unlikely',why:'You do not appear to meet any CCPA trigger ($25M revenue, 100k consumers, or 50%-of-revenue from selling data). Re-check if you grow or start selling data.'};
+    var y=new Date().getFullYear(), rev=caRevenueCriterion(y,val('revenue'));
+    var reference='Revenue criterion: over '+caRevenueReference(y)+' in the prior calendar year (2025–26: over $26,625,000; 2027–28: over $28,488,750; CPPA CPI update https://cppa.ca.gov/regulations/cpi_adjustment.html).';
+    var other='Confirm for-profit/California business nexus, control of processing, applicable exemptions and other coverage criteria, including affiliates where applicable; separately check annually buying, selling or sharing PI of 100,000+ California consumers/households or deriving 50%+ annual revenue from selling/sharing PI.';
+    if(caNexus()&&(c('ai')||c('admt'))&&val('caCoverage')==='yes')return {status:'likely',why:'You reported confirmed CCPA coverage for the assessed use. '+reference+' '+other};
+    if(rev==='yes')return {status:'likely',why:'Your revenue band meets the revenue criterion for '+y+'. '+reference+' '+other};
+    if(rev==='unknown'||v100k()||sells())return {status:'review',why:'CCPA coverage needs confirmation. Processing volume alone is not the buy/sell/share criterion and revenue mix is not confirmed. '+reference+' '+other};
+    return {status:'unlikely',why:'Your revenue band does not meet the revenue criterion for '+y+' and these inputs do not establish another trigger. This is not a confirmed exclusion. '+reference+' '+other};
   }
   if(['CO','CT','OR','NJ','VA'].indexOf(s)>-1){
     if(v100k()) return {status:'applies',why:'You process 100,000+ consumers in this state per year, which meets this law applicability threshold.'};
@@ -177,6 +223,9 @@ function assess(s){
 }
 function generate(){
   var states=effectiveStates();
+  lastCaAdmt=caAdmt();
+  caGenerated=true;
+  var ca=lastCaAdmt;
   var results=states.map(function(s){var a=assess(s);return {s:s,status:a.status,why:a.why,cite:CITE[s]}});
   var applies=results.filter(function(r){return r.status==='applies'||r.status==='likely'});
   var company=val('company')||'Your company';
@@ -187,7 +236,9 @@ function generate(){
   if(c('sensitive'))triggers.push('Sensitive data: most laws require opt-in consent (or an opt-out of use) and tighter safeguards.');
   if(c('children'))triggers.push('Children/teens: COPPA (under 13) and state age-appropriate-design rules may add duties beyond general privacy law.');
   if(sells())triggers.push('Selling/targeted ads: you generally must offer a Do Not Sell or Share My Personal Information opt-out and honor Global Privacy Control signals.');
-  if(c('admt')||c('ai'))triggers.push('AI / automated decisions: profiling opt-outs and AI-specific rules (e.g., California ADMT, Colorado AI Act) are emerging and moving fast. Treat as a watch item with counsel.');
+  if(ca)triggers.push(ca.finding+' '+ca.cite);
+  if(c('admt')&&otherAiStates())triggers.push('Other selected states: assess profiling opt-outs for decisions with legal or similarly significant effects under each applicable law, separately from California Article 11.');
+  else if(c('ai')&&otherAiStates())triggers.push('AI use alone does not establish a profiling opt-out. Review other applicable state AI and privacy rules for the specific activity.');
   outputs.summary=head+'\n\nKey factors flagged:\n'+(triggers.length?triggers.map(function(t){return '- '+t}).join('\n'):'- None of the special triggers were selected.')+'\n\nRemember: thresholds are about whether a law applies at all. Even where a law applies, your specific obligations depend on facts a lawyer should confirm.';
   var todo=['[P1] Map your data: what you collect, why, who you share it with, and how long you keep it (a data inventory / RoPA). — see: Cal. Civ. Code 1798.100(e); Colo. Rev. Stat. 6-1-1308; Va. Code 59.1-578 (data inventory / RoPA).',
     '[P1] Publish a compliant privacy notice for each applicable state (you can draft one in our Privacy Policy Generator). — see: Cal. Civ. Code 1798.130; Va. Code 59.1-578(c); Colo. Rev. Stat. 6-1-1308(1) (privacy notice at collection).',
@@ -195,12 +246,14 @@ function generate(){
   if(sells())todo.push('[P1] Add a Do Not Sell or Share My Personal Information link and honor Global Privacy Control opt-out signals. — see: Cal. Civ. Code 1798.120 and 1798.135; Colo. Rev. Stat. 6-1-1306(1)(a); plus GPC under 11 CCR 7025 (opt-out of sale/share).');
   if(c('sensitive'))todo.push('[P2] Add a Limit the Use of My Sensitive Personal Information mechanism (CA) and consent where required by other states. — see: Cal. Civ. Code 1798.121 and 1798.135 (right to limit use/disclosure of sensitive PI).');
   if(c('children'))todo.push('[P1] Implement age screening, parental-consent flows (COPPA), and review state age-appropriate-design obligations. — see: COPPA, 15 U.S.C. 6501-6506 and 16 CFR Part 312; Cal. Civ. Code 1798.120(c) (under-16 opt-in).');
-  if(c('admt')||c('ai'))todo.push('[P2] Document your AI/profiling logic and prepare a profiling opt-out; track California ADMT and Colorado AI Act developments. — see: Cal. Civ. Code 1798.185(a)(15)-(16) (ADMT/risk-assessment rulemaking); Colo. Rev. Stat. 6-1-1306(1)(a)(I)(C) (profiling opt-out).');
+  if(ca)todo.push((ca.status==='covered'?'[P1] ':'[P2] ')+ca.finding+' '+ca.action+' — '+ca.cite);
+  if(c('admt')&&otherAiStates())todo.push('[P2] Assess applicable state profiling opt-outs for decisions with legal or similarly significant effects. For example, Colo. Rev. Stat. 6-1-1306(1)(a)(I)(C), Va. Code 59.1-577(A)(5), where applicable; verify other AI statutes separately.');
+  else if(c('ai')&&otherAiStates())todo.push('[P2] Document AI use and assess specific privacy and AI-law triggers; AI alone is not a profiling opt-out trigger.');
   todo.push('[P2] Put data processing agreements (DPAs) in place with vendors/processors. — see: Cal. Civ. Code 1798.140(ag)/.140(j) service-provider & contractor terms; Colo. Rev. Stat. 6-1-1305 (processor agreements).');
   todo.push('[P1] Have a data-breach notification plan ready (all 50 states require notice; timelines differ). — see: State breach-notification laws, e.g., Cal. Civ. Code 1798.82 and 1798.29 (notify without unreasonable delay).');
   outputs.todo='Suggested next steps (prioritized):\n\n'+todo.map(function(t,i){return (i+1)+'. '+t}).join('\n')+'\n\nThese are starting points, not a guarantee of compliance. Your attorney should tailor and confirm them.';
   var trig=[c('children')&&'children',c('sensitive')&&'sensitive',c('ai')&&'AI',c('admt')&&'automated-decisions'].filter(Boolean).join(', ');
-  outputs.export='# US Privacy Triage - Counsel Review Packet\n\nCompany: '+company+'\nBusiness type: triage\nGenerated: '+new Date().toISOString().slice(0,10)+'\n\n## Inputs\n- Annual revenue: '+(val('revenue')==='gte25'?'$25M or more':'Under $25M')+'\n- Consumer volume: '+val('volume')+'\n- Sells/shares data: '+val('sells')+'\n- States with users: '+(states.join(', ')||'none')+'\n- SBA small business: '+val('smb')+'\n- Triggers: '+(trig||'none')+'\n\n## Likely applicable laws\n'+(applies.length?applies.map(function(r){return '- '+LAW[r.s]+' - '+r.why+' ['+r.cite+']'}).join('\n'):'- None clearly applicable based on inputs')+'\n\n## State-by-state assessment (with citations)\n'+results.map(function(r){return '- '+LAW[r.s]+' ['+r.status.toUpperCase()+']: '+r.why+'\n  Authority: '+r.cite}).join('\n')+'\n\n## Gap checklist (tick what you have already done)\n'+todo.map(function(x){return '- [ ] '+x}).join('\n')+'\n\n---\nEducational triage only - not legal advice; no attorney-client relationship. Statutory thresholds and citations are general and current as understood in early 2025; confirm with a qualified US privacy attorney.';
+  outputs.export='# US Privacy Triage - Counsel Review Packet\n\nCompany: '+company+'\nBusiness type: triage\nGenerated: '+new Date().toISOString().slice(0,10)+'\n\n## Inputs\n- Annual revenue: '+caRevenueLabel()+'\n- Consumer volume: '+val('volume')+'\n- Sells/shares data: '+val('sells')+'\n- States with users: '+(states.join(', ')||'none')+'\n- SBA small business: '+val('smb')+'\n- Triggers: '+(trig||'none')+(ca?'\n- California ADMT inputs: '+ca.inputs:'')+'\n\n## Likely applicable laws\n'+(applies.length?applies.map(function(r){return '- '+LAW[r.s]+' - '+r.why+' ['+r.cite+']'}).join('\n'):'- None clearly applicable based on inputs')+'\n\n## State-by-state assessment (with citations)\n'+results.map(function(r){return '- '+LAW[r.s]+' ['+r.status.toUpperCase()+']: '+r.why+'\n  Authority: '+r.cite}).join('\n')+'\n\n## Gap checklist (tick what you have already done)\n'+todo.map(function(x){return '- [ ] '+x}).join('\n')+'\n\n---\nEducational triage only - not legal advice; no attorney-client relationship. General state-law thresholds are preliminary; California coverage and ADMT checked Dec 28, 2026. Confirm with a qualified US privacy attorney.';
   renderMatrix(results);
   show();
 }
@@ -240,7 +293,10 @@ function __pkRiskRows(){
   if(sells==='all'||sells==='some'){r.push(['Sale / share opt-out','You indicated you sell or share personal data','High','Add a Do-Not-Sell-or-Share opt-out, honor Global Privacy Control signals, and update the notice.']);}
   if(sens===true){r.push(['Sensitive data','Processing of sensitive personal information indicated','High','Add a limit-the-use or opt-in mechanism for sensitive data per applicable state law.']);}
   if(kids===true){r.push(['Minors','Personal data from minors indicated','High','Apply opt-in consent and stricter handling for minors; review COPPA and state minor rules with counsel.']);}
-  if(ai===true||admt===true){r.push(['Automated decisions / AI','Profiling or automated decision-making indicated','Medium','Prepare opt-out and disclosure for automated decisions and track emerging state ADMT rules.']);}
+  var ca=reportCaAdmt();
+  if(ca)r.push(['California ADMT',ca.finding,ca.severity,ca.action+' — '+ca.cite]);
+  if(admt===true&&otherAiStates())r.push(['Other state profiling','Significant-effects profiling indicated','Medium','Assess applicable state profiling opt-outs separately from California Article 11.']);
+  else if(ai===true&&otherAiStates())r.push(['Other state AI','AI use indicated','Medium','Assess actual state-specific requirements; AI use alone is not a profiling opt-out trigger.']);
   if(vol==='gte100k'){r.push(['Data volume','High volume of consumer records','Medium','Maintain a data inventory and assess data-protection-assessment obligations.']);}
   r.push(['Vendor management','Processor contracts may lack required data-processing terms','Medium','Execute Data Processing Addenda with vendors (see appendix template).']);
   r.push(['Breach readiness','No documented breach response plan','Medium','Adopt the breach response plan in the appendix and confirm state notification timelines.']);
@@ -266,6 +322,7 @@ function __pkCoverMd(){
 function __pkFooter(){var by=(__pkGet('preparedBy')||'').trim();var dt=new Date().toISOString().slice(0,10);return by?('Prepared by '+by+' \u00b7 '+dt+' \u00b7 US Privacy Compliance Pack'):('US Privacy Compliance Pack \u00b7 '+dt);}
 function __pkBuildMd(){
   var md=outputs.export||'';
+  if(typeof window.__kitAll==='function'&&md.indexOf('# Pipeline templates')<0)md+=window.__kitAll();
   var pipe='# Pipeline templates (DPA / opt-out / breach response)';
   var risk=__pkRiskMd();
   if(md.indexOf(pipe)>=0){md=md.replace(pipe, risk+'---\n\n# Appendix: starter templates (DPA / opt-out / breach response)');}
@@ -304,8 +361,8 @@ function __pkMemoMd(){
   m+='**Address first (high severity):**\n'; if(high.length){high.forEach(function(x){m+='- '+x[0]+': '+x[3]+'\n';});} else {m+='- None flagged as high severity.\n';}
   m+='\n**Schedule next (medium severity):**\n'; if(med.length){med.forEach(function(x){m+='- '+x[0]+': '+x[3]+'\n';});} else {m+='- None flagged as medium severity.\n';}
   m+='\n## 5. Evidence appendix\n\nThe following starter templates accompany this memo as supporting documents (Data Processing Addendum, consumer opt-out mechanisms, and breach response plan). They are starting templates and require tailoring by counsel.\n\n';
-  var pi=ex.indexOf('# Pipeline templates'); if(pi<0)pi=ex.indexOf('# Appendix: starter templates'); if(pi>=0){m+=ex.slice(pi);}
-  m+='\n\n---\nDraft for legal review - not legal advice; no attorney-client relationship. Citations are general and current as understood in early 2025; confirm with a qualified US privacy attorney.\n';
+  var pi=ex.indexOf('# Pipeline templates'); if(pi<0)pi=ex.indexOf('# Appendix: starter templates'); if(pi>=0){m+=ex.slice(pi);}else if(typeof window.__kitAll==='function'){m+=window.__kitAll();}
+  m+='\n\n---\nDraft for legal review - not legal advice; no attorney-client relationship. General state citations are preliminary; California coverage and ADMT checked Dec 28, 2026; confirm with a qualified US privacy attorney.\n';
   return m;
 }
 function downloadCounselMemo(){
@@ -372,7 +429,11 @@ function toGenerator(){
     L.push(sens?'   Required: you process sensitive personal information.':'   Required only if you use sensitive PI beyond permitted purposes.');
     L.push('   Provide a Limit the Use of My Sensitive Personal Information link (Cal. Civ. Code 1798.121, 1798.135).');
     L.push('C. Profiling / automated-decision opt-out');
-    L.push((flag('ai')||flag('admt'))?'   You flagged AI/automated decisions: offer a profiling opt-out (Colo. Rev. Stat. 6-1-1306(1)(a)(I)(C); Va. Code 59.1-577(A)(5)); track CA ADMT rules under Cal. Civ. Code 1798.185(a)(15)-(16).':'   Add if you adopt profiling with legal or similarly significant effects.');
+    var ca=reportCaAdmt();
+    if(ca)L.push('   '+ca.finding+' '+ca.action+' — '+ca.cite);
+    if(flag('admt')&&otherAiStates())L.push('   For applicable other states, review significant-effects profiling opt-outs (e.g. Colo. Rev. Stat. 6-1-1306(1)(a)(I)(C); Va. Code 59.1-577(A)(5)).');
+    else if(flag('ai')&&otherAiStates())L.push('   AI alone does not establish a profiling opt-out. Assess the specific use.');
+    if(!ca&&!flag('admt')&&!flag('ai'))L.push('   Reassess specific requirements if you adopt automated decisions or profiling.');
     return L.join(chr10);
   }
   function breachTpl(){
@@ -391,7 +452,7 @@ function toGenerator(){
     L.push('6. Remediate root cause; update safeguards and this plan.');
     return L.join(chr10);
   }
-  function disc(){return chr10+'> Starting templates, not legal advice; no attorney-client relationship. Reflects US privacy law as understood in early 2025; CCPA/CPRA, state, and AI rules change fast. Have a qualified US privacy attorney review before use.'+chr10;}
+  function disc(){return chr10+'> Starting templates, not legal advice; no attorney-client relationship. General state law templates remain preliminary; California coverage and ADMT were reviewed Dec 28, 2026. State and AI rules change quickly. Have a qualified US privacy attorney review before use.'+chr10;}
   function buildAll(){
     return chr10+'# Pipeline templates (DPA / opt-out / breach response)'+disc()+chr10+'## Vendor DPA'+chr10+dpaTpl()+chr10+chr10+'## Consumer opt-out mechanisms'+chr10+optoutTpl()+chr10+chr10+'## Data breach response plan'+chr10+breachTpl()+chr10;
   }
